@@ -573,21 +573,46 @@ def write_grids(archive, size, output, pages_root, screen, drawable, layouts, pe
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+
+    # path 是输入文件或目录。目录会递归扫描并保留相对路径。省略时扫描当前目录。
     parser.add_argument("path", nargs="?", type=Path, default=Path("."),
-                        help="A text file or a directory to scan recursively")
-    parser.add_argument("-o", "--output", type=Path, default=Path("qr-screen.gif"))
+                        help="Input file or directory to scan recursively (default current directory)")
+
+    # -o 指定输出路径。.gif 生成循环动画和逐帧 PNG，.svg 生成静态二维码页。
+    parser.add_argument("-o", "--output", type=Path, default=Path("qr-screen.gif"),
+                        help="Output path ending in .gif (with per-frame PNGs) or .svg (default %(default)s)")
+
+    # --frame-ms 是 GIF 每个数据页的停留时间，单位毫秒。首尾标记页使用固定时长。
     parser.add_argument("--frame-ms", type=int, default=DEFAULT_FRAME_MS,
-                        help="Time per data page in a GIF (default: %(default)s ms)")
+                        help="GIF data-page display time in ms, 20 to 655350 (default %(default)s ms)")
+
+    # --screen 是实际用于显示二维码的区域，按宽x高填写像素数，例如 1920x1080。
     parser.add_argument("--screen", type=screen_size, default=(2560, 1440),
-                        help="Actual fullscreen display size as WIDTHxHEIGHT (default: 2560x1440)")
+                        help="Actual display area in pixels as WIDTHxHEIGHT (default 2560x1440)")
+
+    # --module-pixels 是每个二维码小方格的最小像素边长。例如 4 表示至少 4×4 像素。
     parser.add_argument("--module-pixels", type=int, default=3,
-                        help="Minimum screen pixels per QR module (default: 3)")
-    parser.add_argument("--columns", type=int, default=MAX_PAGE_CODES, help="Optional column limit")
-    parser.add_argument("--rows", type=int, default=MAX_PAGE_CODES, help="Optional row limit")
+                        help="Minimum side of each QR square in pixels, e.g. 4 for at least 4x4 (default %(default)s)")
+
+    # --columns 限制每页最多多少列，例如 4 列。实际列数还取决于显示面积和码的尺寸。
+    parser.add_argument("--columns", type=int, default=MAX_PAGE_CODES,
+                        help="Maximum QR columns per page, e.g. 4 (default %(default)s, subject to screen fit)")
+
+    # --rows 限制每页最多多少行，例如 2 行。实际行数还取决于显示面积和码的尺寸。
+    parser.add_argument("--rows", type=int, default=MAX_PAGE_CODES,
+                        help="Maximum QR rows per page, e.g. 2 (default %(default)s, subject to screen fit)")
+
+    # --ecc 选择纠错等级。Q 的纠错冗余比 M 多，同版本下能装的数据更少。
     parser.add_argument("--ecc", choices=tuple(ERROR_LEVELS), default="M",
-                        help="QR error correction level, Q adds redundancy (default: M)")
-    parser.add_argument("--max-version", type=int, default=40, help="QR version limit (default: 40)")
-    parser.add_argument("--capacity", action="store_true", help="Show capacity without reading the input path")
+                        help="QR error correction level. Q adds redundancy and reduces payload (default %(default)s)")
+
+    # --max-version 限制二维码版本上限，范围 1–40。版本越高，二维码的方格越多。
+    parser.add_argument("--max-version", type=int, default=40,
+                        help="Maximum QR version from 1 to 40. Higher versions have more squares (default %(default)s)")
+
+    # --capacity 只计算当前参数下的最大单屏有效载荷，不读取输入，也不生成二维码。
+    parser.add_argument("--capacity", action="store_true",
+                        help="Show maximum payload bytes per screen and the corresponding QR layout, then exit")
     args = parser.parse_args()
     if min(args.columns, args.rows, args.module_pixels) < 1:
         parser.error("Column, row and module pixel limits must be positive.")
