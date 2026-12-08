@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate a looping reshoot GIF and original static PNGs from selected batch pages."""
 
-# 从原批次的静态 PNG 中选出缺页，生成 reshoot.gif 和对应的原始 PNG。
+# 填写原录像中没拍清楚、需要重拍的原始页码。只要一页中有二维码未能解码，就填这一页的页码。
+# 脚本从原批次中选出对应的静态 PNG，生成 reshoot.gif，并复制这些原始 PNG。
 # 从仓库根目录运行。输入传原批次目录，或只含一个批次的 transfer-pages 目录。
 #
 # Windows PowerShell
@@ -144,8 +145,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="Original batch directory or its parent")
     choices = parser.add_mutually_exclusive_group(required=True)
-    choices.add_argument("--pages", nargs="+", help="Page numbers or PNG names separated by spaces or commas")
-    choices.add_argument("--list-file", type=Path, help="Text file containing page numbers or PNG names")
+    choices.add_argument("--pages", nargs="+", help="Original page numbers or PNG names for pages to reshoot, separated by spaces or commas")
+    choices.add_argument("--list-file", type=Path, help="Text file listing original page numbers or PNG names for pages to reshoot")
     parser.add_argument("-o", "--output", type=Path, default=Path("reshoot"), help="New output directory")
     parser.add_argument("--frame-ms", type=int, default=800, help="GIF display time per data page (default: 800 ms)")
     parser.add_argument("--individual", action="store_true", help="Copy the selected static PNGs only")
